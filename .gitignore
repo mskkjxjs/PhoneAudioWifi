@@ -1,0 +1,33 @@
+# Local build and release files
+/app/
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.apk
+*.idsig
+*.exe
+*.pdb
+*.log
+*.tmp
+
+# Pairing, secrets, and signing material
+.env
+.env.*
+*.key
+*.key.*
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+signing.txt
+phone.txt
+phone.txt.new
+volume.txt
+local.properties
+
+# Local workstation instructions
+/使用说明.md
