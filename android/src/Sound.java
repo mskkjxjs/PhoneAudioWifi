@@ -7,7 +7,7 @@ import android.util.Log;
 import java.util.*;
 
 final class Sound implements AutoCloseable {
-    static final int PLAY=1, WAIT=2, CALL=3, WARM=4, UNAVAILABLE=5;
+    static final int PLAY=1, WAIT=2, CALL=3, WARM=4, UNAVAILABLE=5, MIC_ONLY=6;
     final AudioManager am;
     final Context ctx;
     final Handler main=new Handler(Looper.getMainLooper());

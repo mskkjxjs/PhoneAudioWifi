@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Bridge.cs" Link="Bridge.cs" />
+    <Compile Include="..\MicReceiver.cs" Link="MicReceiver.cs" />
     <Compile Include="..\Discovery.cs" Link="Discovery.cs" />
   </ItemGroup>
 </Project>

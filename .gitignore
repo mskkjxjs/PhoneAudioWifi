@@ -27,6 +27,7 @@ signing.txt
 phone.txt
 phone.txt.new
 volume.txt
+mic-only.txt
 local.properties
 
 # Local workstation instructions

@@ -9,10 +9,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>PhoneAudioWifi</AssemblyName>
-    <Product>耳机桥 WiFi</Product>
-    <Version>1.1.0</Version>
+    <AssemblyTitle>音频桥</AssemblyTitle>
+    <Product>音频桥</Product>
+    <Version>1.2.0</Version>
     <ApplicationIcon>PhoneAudio.ico</ApplicationIcon>
-    <Description>通过局域网将电脑声音传给已配对的 Android 手机</Description>
+    <Description>通过局域网播放电脑声音或将 Android 手机用作电脑麦克风</Description>
     <NuGetAudit>false</NuGetAudit>
     <DebugType>none</DebugType>
   </PropertyGroup>

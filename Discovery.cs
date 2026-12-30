@@ -8,7 +8,12 @@ using static System.Buffers.Binary.BinaryPrimitives;
 // the key by echoing the fresh random challenge in its own authenticated reply.
 internal static class Discovery
 {
-    internal const int Port=39853;
+#if LAN_TEST
+    // Tests use free loopback ports even if Windows reserves the LAN range.
+    internal static int Port,AudioPort;
+#else
+    internal const int Port=39853,AudioPort=39852;
+#endif
     static readonly IPAddress Group=IPAddress.Parse("239.255.77.52");
     internal sealed record Route(IPAddress Local,IPAddress Phone,string Via);
     internal sealed record Lan(IPAddress Local,int Prefix)

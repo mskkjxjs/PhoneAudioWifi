@@ -30,7 +30,7 @@ internal static class Capture
         }
     }
     [ComImport, Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    interface IAudioClient
+    internal interface IAudioClient
     {
         void Initialize(int shareMode, uint flags, long duration, long period, ref Wave fmt, IntPtr session);
         void GetBufferSize(out uint frames);
@@ -53,11 +53,15 @@ internal static class Capture
         void GetNextPacketSize(out uint frames);
     }
     [StructLayout(LayoutKind.Sequential, Pack=2)]
-    struct Wave
+    internal struct Wave
     {
         public ushort code, channels;
         public int rate, bytesPerSec;
         public ushort align, bits, extra;
+        // WAVEFORMATEXTENSIBLE when code == 0xfffe and extra == 22.
+        public ushort validBits;
+        public uint channelMask;
+        public Guid subtype;
     }
     [StructLayout(LayoutKind.Explicit, Size=24)]
     struct Variant
@@ -84,7 +88,7 @@ internal static class Capture
 
     public delegate void OnSamples(ReadOnlySpan<byte> pcm);
     // Invoke on a dedicated MTA thread. The span belongs to WASAPI until this callback returns.
-    public static unsafe void Run(CancellationToken cancel, OnSamples consume)
+    public static unsafe void Run(CancellationToken cancel, OnSamples consume, Func<bool> paused)
     {
         using var ready = new AutoResetEvent(false);
         var waits = new[] { cancel.WaitHandle, ready };
@@ -102,9 +106,12 @@ internal static class Capture
             client.Start();
             started = true;
             byte[] silence = new byte[19200];
-            while (WaitHandle.WaitAny(waits, 250) != 0)
+            while (!paused())
             {
-                while (!cancel.IsCancellationRequested)
+                int wake=WaitHandle.WaitAny(waits,160);
+                if(wake==0) break;
+                if(wake==WaitHandle.WaitTimeout){consume([]);continue;}
+                while (!cancel.IsCancellationRequested && !paused())
                 {
                     capture.GetNextPacketSize(out uint available);
                     if (available == 0) break;

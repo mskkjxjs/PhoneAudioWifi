@@ -13,7 +13,7 @@ final class Receiver {
     final SecureRandom random=new SecureRandom();
     final SecretKeySpec key;
     final Cipher dec,enc;
-    final byte[] rx=new byte[1100],plain=new byte[1100],reply=new byte[54],tx=new byte[120],iv=new byte[12];
+    final byte[] rx=new byte[1100],plain=new byte[1100],reply=new byte[55],tx=new byte[120],iv=new byte[12];
     final ByteBuffer input=ByteBuffer.wrap(plain),out=ByteBuffer.wrap(reply);
     final DatagramPacket packet=new DatagramPacket(rx,rx.length);
     final DatagramPacket answer=new DatagramPacket(tx,tx.length);
@@ -28,12 +28,13 @@ final class Receiver {
         sound=new Sound(s);
     }
     void reset(){
+        svc.disconnect();
         peer=null;verified=false;client=server=activeAt=lastReport=0;
         lastSeq=lost=late=received=0;lastCode=-1;baseline=Integer.MAX_VALUE;
         sound.close();svc.awake(false);
         PlayerService.peak=PlayerService.lost=PlayerService.queue=0;
         PlayerService.report="idle";
-        svc.update(0,"等待电脑","在同一局域网打开「耳机桥 WiFi」，地址变化后会自动重连。");
+        svc.update(0,"等待电脑","在同一局域网打开「音频桥」，地址变化后会自动重连。");
     }
     void send(int code,int stamp,int seq) throws Exception {
         sound.stats();
@@ -44,7 +45,9 @@ final class Receiver {
            .putInt(lost+late).putInt(sound.under).putInt(sound.over).putInt(sound.total);
         random.nextBytes(iv);System.arraycopy(iv,0,tx,0,12);
         enc.init(Cipher.ENCRYPT_MODE,key,new GCMParameterSpec(128,iv));
-        int n=enc.doFinal(reply,0,reply.length,tx,12);
+        MicSender mic=svc.mic;
+        reply[54]=(byte)(mic!=null && mic.enabled?1:0);
+        int n=enc.doFinal(reply,0,(plain[1]&1)==0?54:55,tx,12);
         answer.setSocketAddress(peer);answer.setLength(n+12);socket.send(answer);
         if(!verified)return;
         PlayerService.peak=sound.peak; PlayerService.queue=sound.ahead;
@@ -53,12 +56,14 @@ final class Receiver {
             " capacity="+sound.buffer+" short="+sound.over+" underruns="+sound.under+" late="+late;
         sound.peak=0;
         switch (code){
+            case Sound.MIC_ONLY:
+                svc.update(code,"已连接","电脑已选择仅用麦克风，暂停播放电脑声音。");break;
             case Sound.PLAY:
                 svc.update(code,"已连接",PlayerService.mode==1?"蓝牙通话通道已接通，音量键调节通话音量。":"声音通过蓝牙耳机播放，音量键调节媒体音量。");break;
             case Sound.CALL:
                 svc.update(code,"通话中","通话结束后自动恢复。");break;
             case Sound.WAIT:
-                svc.update(code,"等待耳机","请连接蓝牙耳机并开启媒体音频。");break;
+                svc.update(code,"已连接","播放电脑声音需连接蓝牙耳机。麦克风可单独使用。");break;
             case Sound.UNAVAILABLE:
                 svc.update(code,"通话通道不可用","请开启耳机的通话音频，或切回视频模式。");break;
             default:svc.update(code,"正在连接耳机","正在确认蓝牙音频输出。");
@@ -95,11 +100,21 @@ final class Receiver {
                         (seq-lastSeq<=0 && lastSeq!=0))continue;
                 if(op==3){reset();continue;}
                 if(op!=2 && op!=4)continue;
-                if(!verified){verified=true;svc.awake(true);}
+                if(!verified){
+                    verified=true;svc.awake(true);
+                    svc.mic=new MicSender(svc,socket,peer,key,client,server);
+                }
+                MicSender mic=svc.mic;
+                if(mic==null)break;
+                mic.refresh(plain[1],stamp,now);
                 activeAt=now;
                 int gap=lastSeq==0?0:seq-lastSeq-1;
                 lastSeq=seq;
-                int code=sound.poll(now);
+                int code;
+                if((plain[1]&4)!=0){
+                    if(lastCode!=Sound.MIC_ONLY)sound.close();
+                    code=Sound.MIC_ONLY;
+                } else code=sound.poll(now);
                 if(op==2 && code==Sound.PLAY){
                     received++;
                     int delta=(int)now-stamp;
@@ -117,6 +132,6 @@ final class Receiver {
                     send(code,stamp,seq);
                 }
             }
-        } finally {sound.close();svc.awake(false);}
+        } finally {svc.disconnect();sound.close();svc.awake(false);}
     }
 }
